@@ -1,8 +1,39 @@
 Documento di Design del Sistema  
 a. Descrizione dell’architettura proposta, con esplicita definizione dei principali componenti, delle rispettive responsabilità, dei criteri di design adottati e delle motivazioni alla base delle scelte effettuate.
 
-Giorno 1:  
-**2.a Panoramica e stile architetturale**
+**Introduzione**  
+Il presente Documento di Design descrive l'architettura software e le scelte progettuali  
+adottate per lo sviluppo del sistema SideQuest. La progettazione è stata guidata dai  
+requisiti funzionali e non-funzionali specificati nel documento di progetto.  
+​L'obiettivo di questo capitolo è motivare le scelte architetturali e tecnologiche adottate.
+
+In particolare, il design copre le funzionalità e il **Pacchetto E** assegnatoci:
+
+* **Account, accesso e profilo**  
+* **Creazione e pubblicazione di missioni**  
+* **Esplorazione e ricerca**  
+* **Accettazione e gestione delle missioni a tempo**  
+* **Progressi, prove e completamento**  
+* **Area personale e notifiche aggiornate**  
+* **Arricchimento tramite una API esterna**
+
+**Obiettivi di design e attributi di qualità**  
+Per guidare le scelte di progettazione, abbiamo definito la priorità dei principali attributi di  
+qualità del software, basandoci sullo standard ISO/IEC 25010, assegnando un livello da 1 (Livello Basso) a 5 (Livello Alto):
+
+| Attributi di Qualità | Livello  | Motivazione |
+| :---: | :---: | :---: |
+| **Functional suitability** (Idoneità Funzionale) | **5** | **Livello Alto:** tutte le funzionalità del sistema e del pacchetto E devono funzionare in modo completo e senza errori |
+| **Performance efficiency** (efficienza delle prestazioni) | **4** | **Livello Medio-Alto:** i requisiti richiedono risposte sotto il secondo con 300 client concorrenti. per questo useremo query ottimizzate sul database |
+| **Compatibility** (Compatibilità) | **3** | **Livello Medio:** l’ app interagirà con i servizi esterni (Meteo, Geolocalizzazione), ma sono isolati e hanno sempre un'alternativa |
+| **Interaction Capability** (Capacità di interazione) | **5** | **Livello Alto:** Gli utenti sono molto diversi tra di loro (si può passare da un professore a un influencer), l'interfaccia deve essere semplice e intuitiva per coprire il maggior numero di utenti  |
+| **Reliability** (Affidabilità) | **4** | **Livello Medio-Alto:** Progressi e timer devono restare salvati e coerenti anche se l'utente ricarica la pagina o cambia dispositivo. inoltre, un errore dell'API Meteo non deve bloccare le missioni |
+| **Security** (Sicurezza) | **4** | **Livello Medio-Alto:** i dati personali degli utenti vanno protetti, e il back-end deve garantire che codici privati di accesso, limiti di eta, missioni a tempo non siano raggirabili dal client |
+| **Maintainability** (Manutenibilità) | **4** | **Livello Medio-Alto:** il sistema va sviluppato a oggetti con moduli separati e codice ben documentato, cosi da facilitare i test di unita e la correzione dei bug |
+| **Flexibility** (Flessibilità) | **2** | **Livello Medio-basso:** le funzioni future sono fuori dallo scopo attuale, si manterrà un architettura semplice e chiara  |
+| **Safety** (Sicurezza fisica) | **3** | **Livello Medio:** le missioni si svolgono sul territorio reale, ma la sicurezza fisica viene gestita a livello procedurale (approvazione, rifiuto ed eliminazione delle missioni da parte degli Admin) |
+
+**Panoramica e stile architetturale (non so se servirà ancora ma nel dubbio la tengo)**
 
 ​Per lo sviluppo del progetto **SideQuest**, l'architettura del sistema è stata progettata secondo due prospettive complementari: la **struttura globale** del sistema, organizzata secondo un modello **Client-Server a 3-Tier**, e l'**organizzazione interna del Back-end**, strutturata come un **Monolite Modulare a Strati (Layered)**.
 
