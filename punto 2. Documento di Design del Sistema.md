@@ -144,7 +144,9 @@ All'interno del Tier 2, la logica applicativa (Sviluppato in un linguaggio Objec
 * ​**Strato Business Logic (Service Layer):** contiene il cuore funzionale del sistema, suddiviso in moduli coesi e indipendenti tra loro (Account e Sicurezza, Missioni e Percorsi, Esecuzione e Tempo Limite, Verifica prova, Notifiche  e Meteo)  
 * **Strato di Accesso ai Dati (Data Access Layer):** è responsabile della comunicazione con il Tier 3 e isola la logica di business dai dettagli del DBMS. Comprende le classi DAO (Data Access Object) per le operazioni sul database (creazione, lettura, aggiornamento, cancellazione) e il componente di gestione file per il salvataggio e il recupero delle prove fotografiche.
 
-### **Architettura dei componenti e responsabilità**                                                Il sistema è organizzato in quattro macro-aree funzionali: l'applicazione client mobile, il back-end applicativo modulare, lo strato di persistenza e i servizi esterni integrati.                                               **Front-end (App Mobile Android)**
+### **Architettura dei componenti e responsabilità**
+Il sistema è organizzato in quattro macro-aree funzionali: l'applicazione client mobile, il back-end applicativo modulare, lo strato di persistenza e i servizi esterni integrati.                                               
+**Front-end (App Mobile Android)**
 
 L'applicazione nativa Android, eseguita sul dispositivo dell'utente, separa la gestione dell'interfaccia dalla logica di comunicazione e dall'accesso all'hardware tramite un'organizzazione interna.
 
