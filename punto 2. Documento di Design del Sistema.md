@@ -3,7 +3,7 @@ Il presente Documento di Design descrive l'architettura software e le scelte pro
 adottate per lo sviluppo del sistema SideQuest. La progettazione è stata guidata dai  
 requisiti funzionali e non-funzionali specificati nel documento di progetto.
 
-In particolare, il design copre il nucleo di funzionalita comuni (R01-R06 e il **Pacchetto E** (R19-R21) assegnatoci:
+In particolare, il design copre il nucleo di funzionalità comuni (R01-R06 e il **Pacchetto E** (R19-R21) assegnatoci:
 
 * **Account, accesso e profilo**   
 * **Creazione e pubblicazione di missioni**   
@@ -144,9 +144,7 @@ All'interno del Tier 2, la logica applicativa (Sviluppato in un linguaggio Objec
 * ​**Strato Business Logic (Service Layer):** contiene il cuore funzionale del sistema, suddiviso in moduli coesi e indipendenti tra loro (Account e Sicurezza, Missioni e Percorsi, Esecuzione e Tempo Limite, Verifica prova, Notifiche  e Meteo)  
 * **Strato di Accesso ai Dati (Data Access Layer):** è responsabile della comunicazione con il Tier 3 e isola la logica di business dai dettagli del DBMS. Comprende le classi DAO (Data Access Object) per le operazioni sul database (creazione, lettura, aggiornamento, cancellazione) e il componente di gestione file per il salvataggio e il recupero delle prove fotografiche.
 
-### **Architettura dei componenti e responsabilità**
-Il sistema è organizzato in quattro macro-aree funzionali: l'applicazione client mobile, il back-end applicativo modulare, lo strato di persistenza e i servizi esterni integrati.                                               
-**Front-end (App Mobile Android)**
+### **Architettura dei componenti e responsabilità**                                                Il sistema è organizzato in quattro macro-aree funzionali: l'applicazione client mobile, il back-end applicativo modulare, lo strato di persistenza e i servizi esterni integrati.                                               **Front-end (App Mobile Android)**
 
 L'applicazione nativa Android, eseguita sul dispositivo dell'utente, separa la gestione dell'interfaccia dalla logica di comunicazione e dall'accesso all'hardware tramite un'organizzazione interna.
 
@@ -173,3 +171,25 @@ Assicura la conservazione permanente e consistente (ACID) di account, missioni, 
 **Servizi Esterni**
 
 Comprende i servizi di terze parti esterni al nucleo applicativo: **Open-Meteo API** (interrogata dal Back-end), il **servizio cartografico** per il rendering della mappa e i **servizi di localizzazione nativi Android** (utilizzati dal client con fallback manuale).
+
+**Criteri di design adottati**
+
+La decomposizione del sistema nei componenti descritti risponde a quattro criteri progettuali:
+
+* **Alta Coesione e Basso Accoppiamento (Single Responsibility Principle):** ogni modulo del Back-end incapsula una specifica area del dominio (ad esempio *Verifica Prove* non gestisce autenticazione né interrogazioni meteo). L'adozione del componente DAO disaccoppia inoltre la logica applicativa dal DBMS, confinando in un unico punto eventuali modifiche allo schema o al motore di persistenza.  
+* **Autorità e Sicurezza Lato Server (Server-Side Authority):** il client Android è trattato come un ambiente non fidato. Tutti i controlli critici (verifica dei ruoli, filtro per Fascia d'Età, validazione del Codice di Accesso, mascheramento di obiettivi e tappe nelle Missioni Segrete a Tempo, risposta della Verifica Automatica e calcolo del Tempo Limite) sono eseguiti nel Back-end prima che i dati vengano trasmessi al dispositivo.  
+* **Isolamento dei Servizi Esterni e Graceful Degradation:** le dipendenze di terze parti sono confinate dietro interfacce dedicate. In caso di indisponibilità di Open-Meteo API o di rifiuto del permesso di geolocalizzazione, il sistema non si blocca o smette di funzionare in questo modo le missioni non vengono mai bloccate a causa di un errore.  
+* **Progettazione Orientata all'Evoluzione:** la netta separazione tra client, moduli di dominio e persistenza permette di introdurre in futuro estensioni già individuate in analisi (come le notifiche per gli Admin, un sistema di segnalazioni o il supporto multilingue) intervenendo localmente sui moduli interessati senza stravolgere il nucleo applicativo.
+
+**Comunicazione tra i componenti**
+
+* **Flusso Applicativo interno:** l'app Android interagisce esclusivamente con l'Interfaccia API del Back-end tramite rete, senza mai accedere direttamente al database o al file storage. All'interno del Back-end, il Controller delega sempre l'esecuzione ai moduli di dominio competenti e non interroga direttamente i DAO. Questa distinzione mantiene chiari i confini di responsabilità, previene aggiramenti delle regole e facilita il testing unitario in isolamento.  
+* **Integrazione con i servizi esterni:** per bilanciare reattività e controllo dei limiti d'uso, le integrazioni esterne sono ripartite in base alla loro natura. L'app Android dialoga direttamente con i servizi di localizzazione del dispositivo e con il servizio cartografico per garantire fluidità nella consultazione della mappa; al contrario, le richieste verso Open-Meteo API transitano esclusivamente dal Modulo Meteo nel Back-end, così da evitare chiamate ridondanti dai singoli dispositivi e proteggere il sistema dai rate limit.
+
+**Analisi Trade-offs**
+
+* **Sicurezza e Autorità Server vs. Semplicità e Latenza:** concentrare tutti i controlli critici nel Back-end (filtri per età, codice privato, Tempo Limite autorevole, svelamento progressivo delle tappe) richiede più scambi di rete rispetto a verifiche locali. Si privilegiano Security e Reliability (entrambe a priorità medio-alta) per impedire che la manipolazione dell'orologio locale o l'ispezione del client possano compromettere le regole di gioco.  
+* **Semplicità di Sviluppo e Manutenibilità vs. Scalabilità Estrema:** adottare un Back-end monolitico modulare anziché microservizi rinuncia alla scalabilità indipendente dei singoli moduli sotto carichi molto elevati. Il compromesso è coerente con i requisiti di *Performance Efficiency* (priorità media), che fissano un carico massimo di 300 client concorrenti e 1000 utenti, pienamente sostenibile senza introdurre complessità distribuita a scapito della *Maintainability* (priorità medio-alta).  
+* ​**Consistenza Forte (ACID) vs. Scalabilità Orizzontale dei Dati:** un database relazionale centralizzato limita la distribuzione orizzontale nativa rispetto a soluzioni NoSQL, ma garantisce transazioni atomiche e integrità referenziale. In SideQuest questo è indispensabile per operazioni composite quali l'approvazione dell'ultima prova con contestuale aggiornamento delle ricompense, oppure l'abbandono o l'eliminazione di una missione con rimozione coordinata di tutte le prove associate.  
+* **​Safety (Moderazione Umana) vs. Immediatezza di Pubblicazione:** sottoporre ogni missione creata o modificata all'approvazione preventiva di un Admin introduce un'attesa prima della pubblicazione. Si accetta questo ritardo per tutelare la *Safety* (priorità media) sul territorio reale, prevenendo obiettivi pericolosi, accessi a proprietà private o tempi limite irrealistici.  
+* **​Efficienza e Rispetto dei Limiti API vs. Dato Meteo Istantaneo:** la cache lato server di 30 minuti su Open-Meteo API comporta un possibile scostamento massimo di mezz'ora rispetto al dato in tempo reale, ma abbatte la latenza e protegge l'applicazione dal superamento delle soglie d'uso gratuite in caso di più utenti nella stessa area.
