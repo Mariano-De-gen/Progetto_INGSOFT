@@ -1,55 +1,56 @@
 **Introduzione**  
 Il presente Documento di Design descrive l'architettura software e le scelte progettuali  
 adottate per lo sviluppo del sistema SideQuest. La progettazione è stata guidata dai  
-requisiti funzionali e non-funzionali specificati nel documento di progetto.  
-​L'obiettivo di questo capitolo è motivare le scelte architetturali e tecnologiche adottate.
+requisiti funzionali e non-funzionali specificati nel documento di progetto.
 
-In particolare, il design copre le funzionalità e il **Pacchetto E** assegnatoci:
+In particolare, il design copre il nucleo di funzionalita comuni (R01-R06 e il **Pacchetto E** (R19-R21) assegnatoci:
 
-* **Account, accesso e profilo**  
-* **Creazione e pubblicazione di missioni**  
-* **Esplorazione e ricerca**  
-* **Accettazione e gestione delle missioni a tempo**  
-* **Progressi, prove e completamento**  
+* **Account, accesso e profilo**   
+* **Creazione e pubblicazione di missioni**   
+* **Esplorazione e ricerca**   
+* **Accettazione e gestione delle missioni a tempo**   
+* **Progressi, prove e completamento**   
 * **Area personale e notifiche aggiornate**  
 * **Arricchimento tramite una API esterna**
 
 **Obiettivi di design e attributi di qualità**  
-Per orientare le scelte architetturali, sono stati definiti gli obiettivi di qualità del sistema facendo riferimento alle nove caratteristiche dello standard ISO/IEC 25010\. A ciascun attributo è stato assegnato un livello di priorità su una scala da 1 (Basso) a 5 (Alto), evitando di classificare ogni voce al massimo per rendere esplicite le gerarchie di valore che guidano lo sviluppo. Di seguito gli attributi sono organizzati per fasce di priorità decrescente, motivando il punteggio attribuito.
+Per orientare le scelte architetturali, sono stati definiti gli obiettivi di qualità del sistema facendo riferimento alle nove caratteristiche dello standard ISO/IEC 25010\. A ciascun attributo è stato assegnato un livello di priorità (alta, media o bassa), evitando di classificare ogni voce al massimo per rendere esplicite le gerarchie di valore che guidano lo sviluppo. Di seguito gli attributi sono organizzati per fasce di priorità decrescente, motivando il punteggio attribuito.
 
-**Priorita Alta (livello 5\)**  
+**Priorità Alta**  
 In questa fascia sono inseriti gli obiettivi di qualità su cui puntiamo di più per il progetto:
 
-* **Interaction Capability (Capacità di interazione) – Livello 5/5**  
-  La Interaction Capability costituisce la priorità assoluta di SideQuest, poiché dall'analisi delle personas si e notato un pubblico fortemente eterogeneo, che spazia da docenti con poco tempo libero a content creator e studenti universitari con competenze e motivazioni differenti. L'adozione di un account unico che riunisce i ruoli di autore e partecipante impone un'interfaccia immediata e intuitiva, capace di guidare flussi articolati come la creazione di missioni a tappe e la gestione di conferme e avvisi senza indurre errori.
+* **Interaction Capability (Capacità di interazione)**  
+  La Interaction Capability costituisce la priorità assoluta di SideQuest, poiché dall'analisi delle personas si è notato un pubblico fortemente eterogeneo, che spazia da docenti con poco tempo libero a content creator e studenti universitari con competenze e motivazioni differenti. L'adozione di un account unico che riunisce i ruoli di autore e partecipante impone un'interfaccia immediata e intuitiva, capace di guidare flussi articolati come la creazione di missioni a tappe e la gestione di conferme e avvisi senza indurre errori.
 
-**Priorita Medio-Alta (livello 4\)**  
+**Priorità Medio-Alta**  
 In questa fascia rientrano gli attributi fondamentali per garantire che l'applicazione funzioni bene, protegga i dati e resti ordinata nel tempo:
 
-* **Functional Suitability (Idoneità funzionale) – Livello 4/5**   
-  Il sistema deve coprire in modo completo e senza errori tutte le funzionalita come la  gestione degli account, creazione e approvazione delle missioni, la ricerca su mappa, missioni segrete a tempo, invio e verifica delle prove, notifiche e dati meteo. Abbiamo percio deciso di assegnare il livello 4 invece di 5 perché il progetto ha limiti didattici precisi e lascia fuori alcune funzioni secondarie non richieste, come un sistema di segnalazioni e ban, le notifiche per gli admin o il supporto multilingue. Questo livello garantisce quindi il pieno rispetto di tutti i requisiti principali senza aggiungere funzioni non richieste.  
-* **Security (Sicurezza) – Livello 4/5**  
-  La sicurezza ha una priorità medio-alta perché l'applicazione conserva dati personali degli utenti, come email, password e data di nascita, che devono essere protetti. Inoltre, il back-end deve impedire che gli utenti possano aggirare i controlli dal proprio dispositivo ossia deve bloccare i visitatori nel creare o accettare le missioni, nascondere le missioni fuori fascia d'età, proteggere i codici di accesso privati, tenere nascosti gli obiettivi segreti fino all'accettazione e gestire il timer del Tempo Limite sul server. Il punteggio resta a 4 perché il sistema non gestisce pagamenti o dati particolarmente critici che richiederebbero misure di sicurezza estreme.  
-* **Reliability (Affidabilità) – Livello 4/5**  
-  L'affidabilità è molto importante perché l'utente usa SideQuest in movimento e non deve perdere i progressi, le prove inviate o lo stato delle missioni. Il Tempo Limite delle Missioni Segrete deve restare salvato e coerente sul server anche se si chiude e riapre l'app o si cambia dispositivo, mentre un errore del API Meteo non deve mai bloccare la visualizzazione di una missione. Il livello resta a 4 perché, non serve un'infrastruttura ridondata sempre attiva al 100%  
-* **Maintainability (Manutenibilità) – Livello 4/5**  
-  La manutenibilità è una tra le priorita piu alte perché un'applicazione come SideQuest può richiedere facilmente correzioni o aggiustamenti nel tempo, sia per affinare le regole delle missioni sia per adattarsi a eventuali cambiamenti dei servizi esterni, come l'API meteo o le mappe. Strutturare il software in moduli chiari, indipendenti e ben documentati aiuta a individuare subito dove intervenire in caso di problema e facilita l'eventuale aggiunta di funzioni già ipotizzate per il futuro, come le notifiche per gli admin o un sistema di segnalazioni. Non abbiamo scelto il livello 5 perché non serve un sistema pensato per cambiare continuamente struttura, ma un codice pulito e semplice da gestire.
+* **Functional Suitability (Idoneità funzionale)**  
+  Il sistema deve implementare in modo completo e corretto tutti i requisiti funzionali del nucleo comune e del Pacchetto E, rispettando fedelmente le regole di dominio (ciclo di vita di pubblicazione e progresso delle missioni, verifica mista delle prove, calcolo dei gradi di sfida, visibilità di missioni segrete e private, percorsi a tappe e integrazione meteo). Pur costituendo un prerequisito imprescindibile del prodotto, è collocata in fascia medio-alta anziché alta poiché il perimetro funzionale è stabile e ben definito, mentre le scelte architetturali più sfidanti sono guidate dall'usabilità dei flussi utente (*Interaction Capability*) e dalla protezione dei controlli lato server (*Security*).  
+* **Security (Sicurezza)**   
+  La sicurezza ha una priorità medio-alta perché l'applicazione conserva dati personali degli utenti (come email, password e data di nascita) che devono essere protetti. Inoltre, il back-end deve impedire che gli utenti possano aggirare i controlli dal proprio dispositivo: deve bloccare i visitatori nella creazione o accettazione delle missioni, nascondere le missioni fuori fascia d'età, proteggere i codici di accesso privati, mantenere nascosti gli obiettivi segreti fino all'accettazione e gestire il timer del Tempo Limite lato server. La priorità non raggiunge la fascia alta poiché il sistema non gestisce transazioni economiche o dati altamente sensibili che richiederebbero misure di sicurezza estreme.  
+    
+* **Reliability (Affidabilità)**  
+  L'affidabilità riveste un ruolo molto importante perché l'utente utilizza SideQuest in movimento e non deve perdere i progressi, le prove inviate o lo stato delle missioni. Il Tempo Limite delle Missioni Segrete deve restare salvato e coerente sul server anche se si chiude e riapre l'app o si cambia dispositivo, mentre un eventuale errore dell'API Meteo non deve mai bloccare la visualizzazione di una missione. La priorità rimane medio-alta perché il contesto d'uso non richiede un'infrastruttura ridondata ad altissima disponibilità  
+* **Maintainability (Manutenibilità)**  
+  La manutenibilità rientra tra le priorità più rilevanti perché un'applicazione come SideQuest può richiedere facilmente correzioni o aggiustamenti nel tempo, sia per affinare le regole delle missioni sia per adattarsi a eventuali cambiamenti dei servizi esterni, come l'API meteo o le mappe. Strutturare il software in moduli chiari, indipendenti e ben documentati aiuta a individuare subito dove intervenire in caso di problema e facilita l'eventuale aggiunta di funzioni già ipotizzate per il futuro, come le notifiche per gli admin o un sistema di segnalazioni. Non è stata assegnata una priorità alta poiché non serve un sistema progettato per stravolgimenti continui, ma un codice pulito e semplice da gestire.
 
-**Priorità Media (Livello 3\)**  
+**Priorità Media**  
 In questa fascia ci sono gli obiettivi che vanno rispettati in modo adeguato ai requisiti, senza però dover introdurre soluzioni inutilmente complesse:
 
-* **Performance Efficiency (Efficienza delle prestazioni) \- Livello 3/5**  
-  Le prestazioni sono state portate al livello 3 perché i requisiti di carico del progetto sono chiari ma contenuti: tempi di risposta sotto il secondo in oltre il 95% delle chiamate con 300 client concorrenti e un limite di 1000 utenti o elementi caricati. Tenere questo attributo su un livello medio evita di complicare inutilmente l'architettura per gestire volumi di traffico molto più grandi di quelli previsti.  
-* **Compatibility (Compatibilità) \- Livello 3/5**  
-  La compatibilità è fissata al livello 3 perché il sistema deve funzionare regolarmente sui dispositivi degli utenti, convivendo senza conflitti con le altre applicazioni e usando in modo corretto risorse condivise come geolocalizzazione, fotocamera e galleria. A questo si aggiunge la necessità di mantenere una comunicazione ordinata tra front-end e back-end e di leggere correttamente i dati provenienti da Open-Meteo API e dal servizio cartografico.  
-* **Safety (Sicurezza fisica) \- Livello 3/5**  
-  Dato che le missioni si svolgono sul territorio reale, esistono rischi legati a luoghi pericolosi o privati, tempi limite troppo stretti nel traffico o foto che riprendono estranei senza permesso. Il sistema riduce questi rischi tramite il controllo preventivo degli admin, che approvano ogni missione creata o modificata, possono rifiutarla motivando la scelta o eliminarla dopo la pubblicazione. Il livello resta a 3 perché la sicurezza fisica viene gestita a livello procedurale attraverso la moderazione umana, e non tramite sistemi di controllo diretto sul territorio.
+* **Performance Efficiency (Efficienza delle prestazioni)**   
+  Le prestazioni sono state collocate su una priorità media perché i requisiti di carico del progetto sono chiari ma contenuti: tempi di risposta sotto il secondo in oltre il 95% delle chiamate con 300 client concorrenti e un limite di 1000 utenti o elementi caricati. Mantenere questo attributo su una fascia media evita di complicare inutilmente l'architettura per gestire volumi di traffico molto superiori a quelli previsti.  
+* **Compatibility (Compatibilità)**   
+  La compatibilità ha una priorità media perché il sistema deve funzionare regolarmente sui dispositivi degli utenti, convivendo senza conflitti con le altre applicazioni e usando in modo corretto risorse condivise come geolocalizzazione, fotocamera e galleria. A questo si aggiunge la necessità di mantenere una comunicazione ordinata tra front-end e back-end e di leggere correttamente i dati provenienti da Open-Meteo API e dal servizio cartografico.  
+* **Safety (Sicurezza fisica)**   
+  Dato che le missioni si svolgono sul territorio reale, esistono rischi legati a luoghi pericolosi o privati, tempi limite troppo stretti nel traffico o foto che riprendono estranei senza permesso. Il sistema riduce questi rischi tramite il controllo preventivo degli admin, che approvano ogni missione creata o modificata, possono rifiutarla motivando la scelta o eliminarla dopo la pubblicazione. La priorità resta media perché la sicurezza fisica viene gestita a livello procedurale attraverso la moderazione umana, e non tramite sistemi automatizzati di controllo diretto sul territorio.
 
-**Priorita Medio-Bassa (Livello 2\)**  
+**Priorità Bassa**   
 In questa fascia rientrano gli obiettivi lasciati volontariamente in secondo piano, per mantenere il progetto semplice e centrato sulle funzioni attuali:
 
-* **Flexibility (Flessibilità) – Livello 2/5**  
-  La flessibilità ha la priorità più bassa perché le funzionalità del sistema sono già gia state definite dal Pacchetto E e dai confini del progetto. Anche se alcune scelte permettono eventuali aggiornamenti futuri, il sistema non deve adattarsi a scenari sempre nuovi o a grandi espansioni. Assegnare il livello 2 rende chiara la scelta di mantenere un'architettura semplice, ordinata e facile da sviluppare, evitando di perdere tempo su modifiche future.
+* **Flexibility (Flessibilità)**   
+  La flessibilità ha la priorità più bassa perché le funzionalità del sistema sono già state definite dal Pacchetto E e dai confini del progetto. Sebbene alcune scelte architetturali facilitino eventuali aggiornamenti futuri, il sistema non deve adattarsi a scenari sempre nuovi o a grandi espansioni. Assegnare una priorità bassa rende esplicita la scelta di mantenere un'architettura semplice, ordinata e rapida da sviluppare, evitando di investire risorse su estensioni non previste.  
+  .
 
 **Panoramica e stile architetturale**
 
@@ -72,21 +73,21 @@ prima di definire l'architettura finale di SideQuest, sono stati confrontati i p
 * Architettura Repository **(bocciata):**  
 - **PRO:**
 
-  Tutti i modelli del programma leggono e scrivono su un unico archivio centrale. Questo rende molto semplice condividere le informazioni tra i vari metodi del sistema. anche la manutenzione dei dati e il controllo degli accessi sono incredibilmente facili da gestire in quanto si gestisce il tutto su un solo punto. 
+  Centralizza tutti i dati in un unico archivio condiviso, facilitando la condivisione delle informazioni tra sottosistemi, la gestione centralizzata di backup e consistenza e l'assenza di repliche da sincronizzare. 
 
 - **CONTRO:**
 
-  ogni parte del codice è legata direttamente alla struttura del database. se si cambia il nome di una tabella o si modifica un dato, si rischia di bloccare tutto il sistema a causa di un singolo errore e quindi difficile aggiornare un solo modulo senza dover rischiare l’intera app,
+  I sottosistemi cooperano indirettamente leggendo e scrivendo sullo stesso archivio, generando un forte accoppiamento rispetto allo schema dati: una modifica alla struttura del database si propaga facilmente a tutti i moduli che vi accedono. Inoltre, uno stile Repository puro non definisce uno strato applicativo dedicato all'orchestrazione dei flussi, rendendo più complessa la gestione uniforme di autorizzazioni, notifiche in tempo reale e logiche di dominio come il mascheramento degli obiettivi segreti.
 
 - **CONCLUSIONE**
 
-  in conclusione l'architettura Repository è stata **bocciata** poiché lega troppo strettamente tutto il codice al database centrale. in questo modo ogni piccola modifica ai dati complica il lavoro sul resto del programma. per SideQuest invece serve uno strato intermedio (i DAO) che facciano da filtro e separi il sistema dal database.
+  in conclusione l'architettura Repository è stata **bocciata** perche sebbene SideQuest utilizzi un database centrale per la persistenza, adottare lo stile Repository come architettura primaria introdurrebbe un accoppiamento eccessivo sullo schema dati e non garantirebbe una separazione netta tra presentazione, logica di controllo e persistenza.
 
 
 * Architettura a Microservizi **(bocciata):**  
 - **PRO:** 
 
-  Il sistema viene diviso in tanti piccoli servizi indipendenti, ognuno con un compito preciso iin questo modo e possibile aggiungere una singola funzione (come ad esempio le notifiche) senza fermare il resto dell’applicazione inoltre e possibile più risorse al servizio più usato in quel momento evitando sprechi.
+  Il sistema viene diviso in tanti piccoli servizi indipendenti, ognuno con un compito preciso in questo modo è possibile aggiungere una singola funzione (come ad esempio le notifiche) senza fermare il resto dell’applicazione inoltre e possibile più risorse al servizio più usato in quel momento evitando sprechi.
 
 - **CONTRO:**
 
@@ -99,7 +100,7 @@ prima di definire l'architettura finale di SideQuest, sono stati confrontati i p
 * Architettura Serverless **(bocciata)**  
 - **PRO:**
 
-  il sistema non richiede di installare, aggironare o gestire un server fisico, perche l’intera infrastruttura viene gestira in automatico da un servizio cloud esterno esterno. In questo modo e possibile concetrarsi solo sul codice delle singole funzioni del programma. inoltre se arrivano molti utenti nello stesso momento, la potenza del sistema puo aumentare da sola senza alcun intervento diretto manuale.
+  il sistema non richiede di installare, aggiornare o gestire un server fisico, perché l’intera infrastruttura viene gestita in automatico da un servizio cloud esterno esterno. In questo modo è possibile concentrarsi solo sul codice delle singole funzioni del programma. inoltre se arrivano molti utenti nello stesso momento, la potenza del sistema può aumentare da sola senza alcun intervento diretto manuale.
 
 - **CONTRO:** 
 
@@ -142,3 +143,31 @@ All'interno del Tier 2, la logica applicativa (Sviluppato in un linguaggio Objec
 * ​**Strato API (Controller Layer):** riceve le richieste provenienti dal Tier 1, controlla la validità formale degli input, invoca la logica applicativa e restituisce le risposte formattate.  
 * ​**Strato Business Logic (Service Layer):** contiene il cuore funzionale del sistema, suddiviso in moduli coesi e indipendenti tra loro (Account e Sicurezza, Missioni e Percorsi, Esecuzione e Tempo Limite, Verifica prova, Notifiche  e Meteo)  
 * **Strato di Accesso ai Dati (Data Access Layer):** è responsabile della comunicazione con il Tier 3 e isola la logica di business dai dettagli del DBMS. Comprende le classi DAO (Data Access Object) per le operazioni sul database (creazione, lettura, aggiornamento, cancellazione) e il componente di gestione file per il salvataggio e il recupero delle prove fotografiche.
+
+### **Architettura dei componenti e responsabilità**                                                Il sistema è organizzato in quattro macro-aree funzionali: l'applicazione client mobile, il back-end applicativo modulare, lo strato di persistenza e i servizi esterni integrati.                                               **Front-end (App Mobile Android)**
+
+L'applicazione nativa Android, eseguita sul dispositivo dell'utente, separa la gestione dell'interfaccia dalla logica di comunicazione e dall'accesso all'hardware tramite un'organizzazione interna.
+
+* **Interfaccia Utente (VIEW):** gestisce il rendering delle schermate e la navigazione condizionata dal ruolo (Ricerca, Area Personale, Notifiche e Profilo per il Cliente; Ricerca ed Area Personale per l'Admin; sola Ricerca per il Visitatore). Mostra la mappa interattiva, i dati meteo con la dicitura obbligatoria "Weather data by Open-Meteo.com" e il conto alla rovescia sincronizzato con il server.  
+* **Logica Di Presentazione (ViewModel):** mantiene lo stato delle schermate, applica le validazioni sintattiche preliminari sui campi di input (es. lunghezza massima, campi obbligatori, coerenza della fascia d'età e del timer) e aggiorna reattivamente la UI alla ricezione di risposte o notifiche live.  
+* **Client di Rete e Canale Live:** incapsula le chiamate verso gli endpoint del Back-end, gestisce la serializzazione dei dati, intercetta esiti ed errori applicativi e rete o di connettività e mantiene attivo il canale asincrono per ricevere le notifiche in tempo reale.  
+* **Gestione di Risorse:** coordina l'accesso a fotocamera e galleria per l'acquisizione delle prove fotografiche e interroga i servizi di localizzazione Android, attivando la selezione manuale su mappa o l'inserimento di un indirizzo in caso di permesso negato.
+
+**Back-end (Applicazione Server Modulare)**                                                                                                 Il Back-end costituisce il nucleo indipendente del sistema, concentra tutta la logica di dominio e opera come unico intermediario autorizzato verso la persistenza. Al suo interno le responsabilità sono ripartite tra un punto di ingresso, sei moduli di dominio coesi e un componente di accesso ai dati.
+
+* **Interfaccia (Controller):** espone gli endpoint di rete verso l'app Android e gestisce il canale per l'inoltro delle notifiche. Riceve le richieste, esegue la validazione formale degli input, verifica autenticazione e permessi di base, instrada ogni operazione al modulo di dominio competente e restituisce risposte strutturate ad errori applicativi o di rete chiari.  
+* ​**Modulo Account e Sicurezza:** gestisce registrazione (controllando unicità di email e nome utente senza spazi, password da 8 a 20 caratteri con almeno una maiuscola e un carattere speciale, data di nascita non modificabile), login, logout e modifica del profilo (nome utente, password, biografia). Tutela i dati personali in conformità al GDPR e applica i controlli autorizzativi lato server: blocca le operazioni riservate ai Visitatori, filtra le missioni fuori Fascia d'Età e verifica il Codice di Accesso delle missioni private.  
+* **Modulo Missioni e Percorsi:** governa creazione, modifica ed eliminazione completa di missioni, Tappe e Obiettivi. Impedisce la modifica della modalità e di qualsiasi missione già accettata da almeno un partecipante, generando una nuova richiesta di approvazione a ogni modifica consentita. Gestisce lo Stato di Pubblicazione (*in attesa*, *pubblicata*, *rifiutata*), le operazioni di moderazione degli Admin (approvazione con eventuale assegnazione del Grado di Sfida, rifiuto motivato, eliminazione), nonché ricerca, filtri (parole chiave, categoria, modalità, disponibilità) e ordinamento per distanza geografica.  
+* **Modulo Esecuzione e Tempo Limite:** gestisce accettazione e abbandono delle missioni, impedendo all'autore di accettare una propria missione e bloccando la riaccettazione di missioni in corso, completate, fallite o di Missioni Segrete a Tempo abbandonate (consentendo la riaccettazione solo per missioni ordinarie abbandonate). Mantiene lo Stato di Progresso soggettivo per ciascun partecipante, calcola in modo autorevole lato server il Tempo Limite (da 1 minuto a 99 ore e 59 minuti, default 1 ora), rileva le scadenze e nasconde i dettagli degli obiettivi e delle tappe successive alla prima nelle Missioni Segrete a Tempo fino al loro effettivo sblocco.  
+* **Modulo Verifica Prove:**gestisce l'invio di Prove testuali o fotografiche (anche multiple per lo stesso obiettivo, bloccando nuovi invii dopo la scadenza del timer) e coordina la verifica mista. Per le prove testuali dotate di risposta predefinita esegue il confronto automatico e, in caso di mancata corrispondenza, instrada comunque la prova alla Verifica Manuale dell'autore; per le prove fotografiche impone sempre la Verifica Manuale, consentendo la valutazione delle prove già inviate anche dopo la scadenza della missione. Al superamento di tutti gli obiettivi contrassegna la missione come completata, calcola il Grado di Sfida medio (A–E) e aggiorna le ricompense del Cliente.  
+* **Modulo Notifiche:** genera, rende persistenti e inoltra in tempo reale le notifiche per tutti gli eventi rilevanti (esito della richiesta di approvazione, accettazione di una missione, richiesta di verifica prova, variazione di stato della missione, esito della verifica). Mantiene lo storico consultabile nella sezione dedicata.  
+* **Modulo Meteo:** interroga Open-Meteo API per le tappe georeferenziate, restituendo condizioni attuali e previsioni settimanali e gestisce errori di rete o timeout restituendo un avviso non bloccante (*"Dati meteo temporaneamente non disponibili"*).  
+* **Accesso ai Dati e Gestione Media:** isola i moduli di dominio dai dettagli tecnici della persistenza. Le classi DAO incapsulano le operazioni verso il database relazionale; il gestore media si occupa di salvataggio, recupero e cancellazione sicura dei file immagine relativi alle prove fotografiche.
+
+**Persistenza (Database Relazionale e File Storage)**
+
+Assicura la conservazione permanente e consistente (ACID) di account, missioni, categorie, tappe, obiettivi, partecipazioni (con i riferimenti temporali autorevoli del timer), prove e notifiche. Le immagini inviate come prove fotografiche sono memorizzate in uno spazio di archiviazione file separato dalle tabelle relazionali, accessibile esclusivamente dal Back-end.
+
+**Servizi Esterni**
+
+Comprende i servizi di terze parti esterni al nucleo applicativo: **Open-Meteo API** (interrogata dal Back-end), il **servizio cartografico** per il rendering della mappa e i **servizi di localizzazione nativi Android** (utilizzati dal client con fallback manuale).
