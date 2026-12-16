@@ -3,7 +3,7 @@ Il presente Documento di Design descrive l'architettura software e le scelte pro
 adottate per lo sviluppo del sistema SideQuest. La progettazione è stata guidata dai  
 requisiti funzionali e non-funzionali specificati nel documento di progetto.
 
-In particolare, il design copre il nucleo di funzionalità comuni (R01-R06 e il **Pacchetto E** (R19-R21) assegnatoci:
+In particolare, il design copre il nucleo di funzionalità comuni (R01-R06) e il **Pacchetto E** (R19-R21) assegnatoci:
 
 * **Account, accesso e profilo**   
 * **Creazione e pubblicazione di missioni**   
@@ -11,7 +11,7 @@ In particolare, il design copre il nucleo di funzionalità comuni (R01-R06 e il 
 * **Accettazione e gestione delle missioni a tempo**   
 * **Progressi, prove e completamento**   
 * **Area personale e notifiche aggiornate**  
-* **Arricchimento tramite una API esterna**
+* **Arricchimento tramite una API esterna percorsi di missioni e missioni vicine** 
 
 **Obiettivi di design e attributi di qualità**  
 Per orientare le scelte architetturali, sono stati definiti gli obiettivi di qualità del sistema facendo riferimento alle nove caratteristiche dello standard ISO/IEC 25010\. A ciascun attributo è stato assegnato un livello di priorità (alta, media o bassa), evitando di classificare ogni voce al massimo per rendere esplicite le gerarchie di valore che guidano lo sviluppo. Di seguito gli attributi sono organizzati per fasce di priorità decrescente, motivando il punteggio attribuito.
@@ -49,8 +49,7 @@ In questa fascia ci sono gli obiettivi che vanno rispettati in modo adeguato ai 
 In questa fascia rientrano gli obiettivi lasciati volontariamente in secondo piano, per mantenere il progetto semplice e centrato sulle funzioni attuali:
 
 * **Flexibility (Flessibilità)**   
-  La flessibilità ha la priorità più bassa perché le funzionalità del sistema sono già state definite dal Pacchetto E e dai confini del progetto. Sebbene alcune scelte architetturali facilitino eventuali aggiornamenti futuri, il sistema non deve adattarsi a scenari sempre nuovi o a grandi espansioni. Assegnare una priorità bassa rende esplicita la scelta di mantenere un'architettura semplice, ordinata e rapida da sviluppare, evitando di investire risorse su estensioni non previste.  
-  .
+  La flessibilità ha la priorità più bassa perché le funzionalità del sistema sono già state definite dal Pacchetto E e dai confini del progetto. Sebbene alcune scelte architetturali facilitino eventuali aggiornamenti futuri, il sistema non deve adattarsi a scenari sempre nuovi o a grandi espansioni. Assegnare una priorità bassa rende esplicita la scelta di mantenere un'architettura semplice, ordinata e rapida da sviluppare, evitando di investire risorse su estensioni non previste.
 
 **Panoramica e stile architetturale**
 
@@ -60,15 +59,15 @@ prima di definire l'architettura finale di SideQuest, sono stati confrontati i p
 * Architettura Client-server 2-Tier **(bocciata):**  
 - **PRO:**
 
-  ha solo 2 parti, il sistema dell'utente e il database. Questo stile di architettura lo rende incredibilmente veloce da costruire richiedendo un minor utilizzo di codice iniziale, effettuando pochissimi passaggi di rete poiché il sistema richiede dati direttamente al database di conseguenza le risposta e sono rapide e istantanee.
+  ha solo 2 parti, il sistema dell'utente e il database. Questo stile di architettura lo rende incredibilmente veloce da costruire richiedendo un minor utilizzo di codice iniziale, effettuando pochissimi passaggi di rete poiché il sistema richiede dati direttamente al database di conseguenza le risposte sono rapide e istantanee.
 
 - **CONTRO:**
 
-  il sistema comunica direttamente con il database, creando un grave rischio per la sicurezza della comunicazione tra utente e Database. un Utente esperto potrebbe spiare il codice sul proprio dispositivo. Su SideQUest potrebbe così scoprire Missioni segrete a Tempo, Tempo Limite o leggere Codice di Accesso.
+  il sistema comunica direttamente con il database, creando un grave rischio per la sicurezza della comunicazione tra utente e Database. un Utente esperto potrebbe spiare il codice sul proprio dispositivo. Su SideQuest potrebbe così scoprire Missioni segrete a Tempo, Tempo Limite o leggere Codice di Accesso.
 
 - **CONCLUSIONE:**
 
-  in conclusione l'architettura client-server è stata **bocciata** perché viola il vincolo di avere un back-end separato dal front-end. inoltre mette a rischio la sicurezza del sistema. elementi delicati come Missioni segrete a Tempo, Tempo Limite o leggere Codice di Accesso devono restare sempre nascosti e protetti sul server.
+  in conclusione l'architettura client-server 2-Tier è stata **bocciata** perché viola il vincolo di avere un back-end separato dal front-end. inoltre mette a rischio la sicurezza del sistema. elementi delicati come Missioni segrete a Tempo, Tempo Limite o leggere Codice di Accesso devono restare sempre nascosti e protetti sul server.
 
 * Architettura Repository **(bocciata):**  
 - **PRO:**
@@ -87,11 +86,11 @@ prima di definire l'architettura finale di SideQuest, sono stati confrontati i p
 * Architettura a Microservizi **(bocciata):**  
 - **PRO:** 
 
-  Il sistema viene diviso in tanti piccoli servizi indipendenti, ognuno con un compito preciso in questo modo è possibile aggiungere una singola funzione (come ad esempio le notifiche) senza fermare il resto dell’applicazione inoltre e possibile più risorse al servizio più usato in quel momento evitando sprechi.
+  Il sistema viene diviso in tanti piccoli servizi indipendenti, ognuno con un compito preciso in questo modo è possibile aggiungere una singola funzione (come ad esempio le notifiche) senza fermare il resto dell’applicazione. inoltre e possibile dare più risorse al servizio più usato in quel momento evitando sprechi.
 
 - **CONTRO:**
 
-  Dividere il sistema in tanti servizi rende difficile garantire che tutti i dati siano **aggiornati nello stesso istante**. Su elementi delicati come il Tempo LImite si rischiano ritardi o informazioni non allineate. Servono inoltre strumenti di controllo avanzati per accorgersi subito se una parte del sistema smette di rispondere.  
+  Dividere il sistema in tanti servizi rende difficile garantire che tutti i dati siano **aggiornati nello stesso istante**. Su elementi delicati come il Tempo Limite si rischiano ritardi o informazioni non allineate. Servono inoltre strumenti di controllo avanzati per accorgersi subito se una parte del sistema smette di rispondere.  
 
 - **CONCLUSIONE**
 
@@ -100,7 +99,7 @@ prima di definire l'architettura finale di SideQuest, sono stati confrontati i p
 * Architettura Serverless **(bocciata)**  
 - **PRO:**
 
-  il sistema non richiede di installare, aggiornare o gestire un server fisico, perché l’intera infrastruttura viene gestita in automatico da un servizio cloud esterno esterno. In questo modo è possibile concentrarsi solo sul codice delle singole funzioni del programma. inoltre se arrivano molti utenti nello stesso momento, la potenza del sistema può aumentare da sola senza alcun intervento diretto manuale.
+  il sistema non richiede di installare, aggiornare o gestire un server fisico, perché l’intera infrastruttura viene gestita in automatico da un servizio cloud esterno. In questo modo è possibile concentrarsi solo sul codice delle singole funzioni del programma. inoltre se arrivano molti utenti nello stesso momento, la potenza del sistema può aumentare da sola senza alcun intervento diretto manuale.
 
 - **CONTRO:** 
 
@@ -138,16 +137,17 @@ Il sistema adotta un'architettura 3-Tier, che separa in modo netto la presentazi
 
 ### **​Architettura Interna del Back-end (Tier 2 \- Application Logic): Monolite Modulare a Strati**
 
-All'interno del Tier 2, la logica applicativa (Sviluppato in un linguaggio Object-Oriented) e organizzata come un Monolite Modulare a strati di tipo chiuso, in cui ogni strato comunica esclusivamente con quello sottostante:
+All'interno del Tier 2, la logica applicativa (Sviluppata in un linguaggio Object-Oriented) e organizzata come un Monolite Modulare a strati di tipo chiuso, in cui ogni strato comunica esclusivamente con quello sottostante:
 
 * ​**Strato API (Controller Layer):** riceve le richieste provenienti dal Tier 1, controlla la validità formale degli input, invoca la logica applicativa e restituisce le risposte formattate.  
-* ​**Strato Business Logic (Service Layer):** contiene il cuore funzionale del sistema, suddiviso in moduli coesi e indipendenti tra loro (Account e Sicurezza, Missioni e Percorsi, Esecuzione e Tempo Limite, Verifica prova, Notifiche  e Meteo)  
-* **Strato di Accesso ai Dati (Data Access Layer):** è responsabile della comunicazione con il Tier 3 e isola la logica di business dai dettagli del DBMS. Comprende le classi DAO (Data Access Object) per le operazioni sul database (creazione, lettura, aggiornamento, cancellazione) e il componente di gestione file per il salvataggio e il recupero delle prove fotografiche.
+* ​**Strato Business Logic (Service Layer):** contiene il cuore funzionale del sistema, suddiviso in moduli coesi e indipendenti tra loro (Account e Sicurezza, Missioni e Percorsi, Esecuzione e Tempo Limite, Verifica Prove, Notifiche  e Meteo)  
+* **Strato di Accesso ai Dati (Data Access Layer):** è responsabile della comunicazione con il Tier 3 e con i servizi esterni interrogati lato server, isola la logica di business dai dettagli del DBMS e dei protocolli esterni. Comprende le classi DAO (Data Access Object) per le operazioni sul database (creazione, lettura, aggiornamento, cancellazione) e il componente di gestione file per il salvataggio e il recupero delle prove fotografiche e le chiamate verso Open-Meteo.
 
-### **Architettura dei componenti e responsabilità**
+### **Architettura dei componenti e responsabilità** 
+
 Il sistema è organizzato in quattro macro-aree funzionali: l'applicazione client mobile, il back-end applicativo modulare, lo strato di persistenza e i servizi esterni integrati.
 
-**Front-end (App Mobile Android)**
+### **Front-end (App Mobile Android)**
 
 L'applicazione nativa Android, eseguita sul dispositivo dell'utente, separa la gestione dell'interfaccia dalla logica di comunicazione e dall'accesso all'hardware tramite un'organizzazione interna.
 
@@ -164,16 +164,15 @@ L'applicazione nativa Android, eseguita sul dispositivo dell'utente, separa la g
 * **Modulo Esecuzione e Tempo Limite:** gestisce accettazione e abbandono delle missioni, impedendo all'autore di accettare una propria missione e bloccando la riaccettazione di missioni in corso, completate, fallite o di Missioni Segrete a Tempo abbandonate (consentendo la riaccettazione solo per missioni ordinarie abbandonate). Mantiene lo Stato di Progresso soggettivo per ciascun partecipante, calcola in modo autorevole lato server il Tempo Limite (da 1 minuto a 99 ore e 59 minuti, default 1 ora), rileva le scadenze e nasconde i dettagli degli obiettivi e delle tappe successive alla prima nelle Missioni Segrete a Tempo fino al loro effettivo sblocco.  
 * **Modulo Verifica Prove:**gestisce l'invio di Prove testuali o fotografiche (anche multiple per lo stesso obiettivo, bloccando nuovi invii dopo la scadenza del timer) e coordina la verifica mista. Per le prove testuali dotate di risposta predefinita esegue il confronto automatico e, in caso di mancata corrispondenza, instrada comunque la prova alla Verifica Manuale dell'autore; per le prove fotografiche impone sempre la Verifica Manuale, consentendo la valutazione delle prove già inviate anche dopo la scadenza della missione. Al superamento di tutti gli obiettivi contrassegna la missione come completata, calcola il Grado di Sfida medio (A–E) e aggiorna le ricompense del Cliente.  
 * **Modulo Notifiche:** genera, rende persistenti e inoltra in tempo reale le notifiche per tutti gli eventi rilevanti (esito della richiesta di approvazione, accettazione di una missione, richiesta di verifica prova, variazione di stato della missione, esito della verifica). Mantiene lo storico consultabile nella sezione dedicata.  
-* **Modulo Meteo:** interroga Open-Meteo API per le tappe georeferenziate, restituendo condizioni attuali e previsioni settimanali e gestisce errori di rete o timeout restituendo un avviso non bloccante ("Dati meteo temporaneamente non disponibili").  
-* **Accesso ai Dati e Gestione Media:** isola i moduli di dominio dai dettagli tecnici della persistenza. Le classi DAO incapsulano le operazioni verso il database relazionale; il gestore media si occupa di salvataggio, recupero e cancellazione sicura dei file immagine relativi alle prove fotografiche.
+* **Modulo Meteo:** coordina il recupero delle condizioni attuali e delle previsioni settimanali per le tappe georeferenziate. gestisce una cache lato server di 30 minuti (indicizzata su coordinate geografiche arrotondate per riutilizzare i dati nella stessa area) e gestisce errori di rete o timeout restituendo un avviso non bloccante ("Dati meteo temporaneamente non disponibili").  
+* **Accesso ai Dati e Gestione Media:** isola i moduli di dominio dai dettagli tecnici della persistenza e dai servizi esterni. Le classi DAO incapsulano le operazioni verso il database relazionale; il gestore media si occupa di salvataggio, recupero e cancellazione sicura dei file immagine relativi alle prove fotografiche.
 
 **Persistenza (Database Relazionale e File Storage)**
 
 Assicura la conservazione permanente e consistente (ACID) di account, missioni, categorie, tappe, obiettivi, partecipazioni (con i riferimenti temporali autorevoli del timer), prove e notifiche. Le immagini inviate come prove fotografiche sono memorizzate in uno spazio di archiviazione file separato dalle tabelle relazionali, accessibile esclusivamente dal Back-end.
 
-**Servizi Esterni**
-
-Comprende i servizi di terze parti esterni al nucleo applicativo: **Open-Meteo API** (interrogata dal Back-end), il **servizio cartografico** per il rendering della mappa e i **servizi di localizzazione nativi Android** (utilizzati dal client con fallback manuale).
+**Servizi Esterni**  
+Comprende i servizi di terze parti esterni al nucleo applicativo: Open-Meteo API (interrogata dal Back-end), il servizio cartografico per il rendering della mappa, i servizi di localizzazione nativi Android (utilizzati dal client con fallback manuale) e un servizio di Geocoding, utilizzato per convertire in coordinate geografiche gli indirizzi inseriti testualmente dall'utente (sia nella creazione di una tappa sia come alternativa manuale nella ricerca per vicinanza).
 
 **Criteri di design adottati**
 
@@ -181,13 +180,13 @@ La decomposizione del sistema nei componenti descritti risponde a quattro criter
 
 * **Alta Coesione e Basso Accoppiamento (Single Responsibility Principle):** ogni modulo del Back-end incapsula una specifica area del dominio (ad esempio Verifica Prove non gestisce autenticazione né interrogazioni meteo). L'adozione del componente DAO disaccoppia inoltre la logica applicativa dal DBMS, confinando in un unico punto eventuali modifiche allo schema o al motore di persistenza.  
 * **Autorità e Sicurezza Lato Server (Server-Side Authority):** il client Android è trattato come un ambiente non fidato. Tutti i controlli critici (verifica dei ruoli, filtro per Fascia d'Età, validazione del Codice di Accesso, mascheramento di obiettivi e tappe nelle Missioni Segrete a Tempo, risposta della Verifica Automatica e calcolo del Tempo Limite) sono eseguiti nel Back-end prima che i dati vengano trasmessi al dispositivo.  
-* **Isolamento dei Servizi Esterni e Graceful Degradation:** le dipendenze di terze parti sono confinate dietro interfacce dedicate. In caso di indisponibilità di Open-Meteo API o di rifiuto del permesso di geolocalizzazione, il sistema non si blocca o smette di funzionare in questo modo le missioni non vengono mai bloccate a causa di un errore.  
+* **Isolamento dei Servizi Esterni e Graceful Degradation:** le dipendenze di terze parti sono confinate dietro interfacce dedicate. In caso di indisponibilità di Open-Meteo API o di rifiuto del permesso di geolocalizzazione, il sistema degrada in modo controllato senza interrompere il flusso applicativo, garantendo sempre la continuità nella consultazione e nello svolgimento delle missioni.  
 * **Progettazione Orientata all'Evoluzione:** la netta separazione tra client, moduli di dominio e persistenza permette di introdurre in futuro estensioni già individuate in analisi (come le notifiche per gli Admin, un sistema di segnalazioni o il supporto multilingue) intervenendo localmente sui moduli interessati senza stravolgere il nucleo applicativo.
 
 **Comunicazione tra i componenti**
 
 * **Flusso Applicativo interno:** l'app Android interagisce esclusivamente con l'Interfaccia API del Back-end tramite rete, senza mai accedere direttamente al database o al file storage. All'interno del Back-end, il Controller delega sempre l'esecuzione ai moduli di dominio competenti e non interroga direttamente i DAO. Questa distinzione mantiene chiari i confini di responsabilità, previene aggiramenti delle regole e facilita il testing unitario in isolamento.  
-* **Integrazione con i servizi esterni:** per bilanciare reattività e controllo dei limiti d'uso, le integrazioni esterne sono ripartite in base alla loro natura. L'app Android dialoga direttamente con i servizi di localizzazione del dispositivo e con il servizio cartografico per garantire fluidità nella consultazione della mappa; al contrario, le richieste verso Open-Meteo API transitano esclusivamente dal Modulo Meteo nel Back-end, così da evitare chiamate ridondanti dai singoli dispositivi e proteggere il sistema dai rate limit.
+* **Integrazione con i servizi esterni:** per bilanciare reattività e controllo dei limiti d'uso, le integrazioni esterne sono ripartite in base alla loro natura. L'app Android dialoga direttamente con i servizi di localizzazione del dispositivo e con il servizio cartografico per garantire fluidità nella consultazione della mappa; al contrario, le richieste verso Open-Meteo API transitano esclusivamente dal Modulo Meteo nel Back-end (che delega materialmente la chiamata HTTPS al client/adapter dello strato inferiore), così da evitare chiamate ridondanti dai singoli dispositivi e proteggere il sistema dai rate limit.
 
 **Analisi Trade-offs**
 
@@ -256,10 +255,9 @@ Per rendere le API prevedibili, ordinate e facili da manutenere, ogni azione sul
 - **Download autenticato delle immagini:** per tutelare la privacy dei partecipanti, le fotografie delle prove non sono esposte come file pubblici accessibili tramite un semplice link. Quando un Autore apre una prova fotografica per valutarla (o il Partecipante rivede una propria prova), l'app Android invia una richiesta GET autenticata a un endpoint dedicato del Back-end. Il Controller verifica prima i diritti di accesso tramite il modulo di sicurezza e, solo in caso positivo, legge l'immagine dal volume di archiviazione e la restituisce all'app come flusso di byte.
 
 **Notifiche in tempo reale**  
-Per soddisfare il requisito di comparsa automatica delle nuove notifiche senza ricaricamento manuale mantenendole comunque consultabili in seguito, il sistema affianca alla persistenza su PostgreSQL un canale push unidirezionale basato su Server-Sent Events (SSE) su HTTPS (SseEmitter su Spring Boot e client SSE tramite OkHttp su Android). Quando un evento rilevante si verifica (esito approvazione missione o esito verifica prova), il Modulo Notifiche salva la notifica nel database e, se il destinatario ha una connessione attiva, la inoltra immediatamente sullo stream SSE. In caso di disconnessione temporanea della rete mobile, alla riconnessione l'app sincronizza via REST eventuali notifiche non ancora ricevute.
+​Il requisito delle notifiche di SideQuest stabilisce due condizioni fondamentali: le nuove notifiche devono comparire nell'interfaccia senza che l'utente debba ricaricare manualmente la schermata, e tutte le notifiche devono restare memorizzate per poter essere consultate anche in un momento successivo. Per aggiornare automaticamente l'app Android senza introdurre protocolli aggiuntivi, è stato adottato un meccanismo di **polling periodico ottimizzato (incrementale)** basato sulle stesse **API REST su HTTPS** già usate per il resto dell'applicazione. Con il polling periodico è l'app Android a interrogare automaticamente il Back-end a intervalli brevi e regolari (ad esempio ogni 10–15 secondi) per verificare se sono stati registrati nuovi eventi per l'utente connesso. Per evitare di scaricare ogni volta l'intero storico, ogni richiesta trasmette il riferimento temporale (timestamp) dell'ultima notifica ricevuta, in modo che il server restituisca soltanto le novità.
 
-### **Accesso del Back-end alla persistenza** 
-Come definito nell'architettura del sistema, l'app Android non comunica mai direttamente con il database né con lo spazio di archiviazione delle immagini. Ogni operazione di lettura, scrittura o cancellazione permanente dei dati passa esclusivamente attraverso il Back-end, tramite il componente Accesso ai Dati e Gestione.
+### **Accesso del Back-end alla persistenza** Come definito nell'architettura del sistema, l'app Android non comunica mai direttamente con il database né con lo spazio di archiviazione delle immagini. Ogni operazione di lettura, scrittura o cancellazione permanente dei dati passa esclusivamente attraverso il Back-end, tramite il componente Accesso ai Dati e Gestione.
 
 ​Per ragioni di efficienza e ordine, la persistenza di SideQuest è gestita attraverso **due canali distinti**:
 
@@ -296,6 +294,27 @@ Per le tappe dotate di coordinate geografiche, il sistema mostra le condizioni m
 * **Consenso esplicito a runtime:** l'app non rileva mai la posizione in automatico all'avvio né traccia gli spostamenti in background. Le coordinate vengono richieste al dispositivo solo quando l'utente attiva la ricerca per vicinanza e solo dopo aver concesso esplicitamente il permesso di Android.  
 * **Invio selettivo al Back-end:** una volta ottenute latitudine e longitudine, il client invia solo questi due valori come parametri della chiamata REST di ricerca. Il Modulo Missioni e Percorsi sul Back-end li utilizza al volo per filtrare e ordinare le missioni pubblicate in base alla distanza, senza salvare la posizione dell'utente nel database.  
 * **Alternativa manuale garantita:** se l'utente rifiuta il permesso all'API Geolocalizzazione, se il GPS è disattivato oppure durante una dimostrazione senza spostamenti fisici sul territorio, il sistema non blocca mai la ricerca ma propone l'inserimento testuale di un indirizzo.
+
+### **Hardware-Software Mapping**
+
+L'Hardware-Software Mapping descrive come i diversi componenti software del sistema vengono distribuiti e messi in esecuzione sui dispositivi fisici o virtuali (chiamati **nodi**). Questa distribuzione mantiene una separazione netta tra il dispositivo dell'utente, l'infrastruttura server e i servizi esterni di terze parti.
+
+1. **Nodo Dispositivo Android**  
+   Questo nodo coincide con lo smartphone Android utilizzato dal Visitatore, dal Cliente o dall'Admin. Sul dispositivo viene installato l' apk dell'applicazione SideQuest.   
+   All'interno dell'app installata girano esclusivamente i componenti lato client:  
+* ​l'interfaccia grafica nativa (View) e la logica di presentazione (ViewModel);  
+* ​il client di rete (Retrofit e OkHttp), che invia le chiamate REST al Back-end e gestisce il timer in background per il polling periodico delle notifiche;  
+* ​la libreria cartografica OSMDroid, per mostrare la mappa interattiva e i segnaposto delle missioni;  
+* ​i moduli di accesso alle risorse locali dello smartphone, ovvero l'API Geolocalizzazione nativa di Android, la fotocamera e la galleria.  
+2. **Nodo Server**  
+   Tutti i componenti lato server vengono eseguiti all'interno di un Host Docker, cioè una macchina su cui è installato il motore Docker.  
+* ​**Container:** è un ambiente leggero e isolato che racchiude un componente software insieme a tutto ciò che gli serve per funzionare (runtime, librerie e dipendenze). In questo modo il sistema si comporta allo stesso identico modo su qualsiasi macchina, evitando errori dovuti a versioni diverse di Java o del database.​  
+* **Docker Compose:** è lo strumento di orchestrazione che, tramite un singolo file di configurazione, avvia e collega automaticamente tutti i container del progetto con un unico comando.  
+* **Rete interna Docker (bridge) e Volumi:** Docker crea una rete virtuale privata tra i container per farli parlare tra loro in sicurezza, e usa dei **volumi** (cartelle persistenti sul disco della macchina host) per evitare che i dati vadano persi quando un container viene spento o riavviato.  
+3. **Servizi Esterni**  
+   ​Si tratta di server remoti gestiti da terze parti, completamente esterni sia allo smartphone Android sia all'Host Docker di SideQuest:  
+* **Server Open-Meteo API:** viene contattato via HTTPS esclusivamente dal container sidequest-backend (tramite il Modulo Meteo) per recuperare le condizioni attuali e le previsioni settimanali delle tappe georeferenziate.  
+* **Server cartografici OpenStreetMap:** vengono contattati direttamente via HTTPS dal dispositivo mobile Android (tramite OSMDroid) per scaricare le immagini della mappa (tile) in base alla zona visualizzata dall'utente.
 
 ### 
 
